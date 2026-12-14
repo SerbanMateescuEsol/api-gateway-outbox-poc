@@ -1,0 +1,27 @@
+{
+  "name": "leaves-outbox-source",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "leaves",
+    "database.password": "leaves",
+    "database.dbname": "leaves",
+    "topic.prefix": "leave",
+    "table.include.list": "public.outbox",
+    "plugin.name": "pgoutput",
+    "publication.name": "poc_leaves_outbox",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "poc_leaves_outbox_slot",
+    "tombstones.on.delete": "false",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter.schemas.enable": "false",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.drop.tombstones": "true",
+    "transforms.unwrap.delete.handling.mode": "drop"
+  }
+}

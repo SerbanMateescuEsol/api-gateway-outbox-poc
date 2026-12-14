@@ -1,0 +1,68 @@
+# Infra for PoC v2: Postgres (leaves + outbox) + Kafka + Debezium Connect
+services:
+  zookeeper:
+    image: quay.io/debezium/zookeeper:2.7
+
+  kafka:
+    image: quay.io/debezium/kafka:2.7
+    ports:
+      - "9092:9092"
+    environment:
+      ZOOKEEPER_CONNECT: zookeeper:2181
+    depends_on:
+      - zookeeper
+
+  postgres:
+    image: postgres:16
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: leaves
+      POSTGRES_PASSWORD: leaves
+      POSTGRES_DB: leaves
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaves -d leaves"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  connect:
+    image: quay.io/debezium/connect:2.7
+    ports:
+      - "8084:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: poc-v2-connect
+      CONFIG_STORAGE_TOPIC: poc_v2_connect_configs
+      OFFSET_STORAGE_TOPIC: poc_v2_connect_offsets
+      STATUS_STORAGE_TOPIC: poc_v2_connect_statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+    depends_on:
+      - kafka
+      - postgres
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf http://localhost:8083/connectors || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
