@@ -20,6 +20,16 @@ public class GlobalExceptionHandler {
         .body(ErrorResponse.builder().error("downstream_error").message(ex.getMessage()).build());
   }
 
+  @ExceptionHandler(AuditPublishException.class)
+  public ResponseEntity<ErrorResponse> handleAuditPublish(AuditPublishException ex) {
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+        .body(
+            ErrorResponse.builder()
+                .error("audit_publish_failed")
+                .message(ex.getMessage())
+                .build());
+  }
+
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
     return ResponseEntity.badRequest()

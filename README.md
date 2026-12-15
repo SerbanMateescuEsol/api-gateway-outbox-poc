@@ -1,6 +1,6 @@
-# PoC v2 — API gateway (aggregation)
+# PoC v2 — API gateway with Kafka response audit
 
-Plain aggregation gateway: `poc-employee-hub` fans out to three mock downstream services with **RestClient**. Downstream failures fail the hub call.
+Aggregation gateway: hub calls downstream services, then **publishes the response to Kafka** (`acks=all`) for audit before returning to the client.
 
 ## Architecture
 
@@ -9,45 +9,39 @@ Plain aggregation gateway: `poc-employee-hub` fans out to three mock downstream 
 ```mermaid
 flowchart LR
   Client[Client]
-
-  subgraph apps [Spring apps]
-    Hub["poc-employee-hub :8080"]
-    HR["poc-human-resources :8081"]
-    PM["poc-project-management :8082"]
-    Leaves["poc-employee-leaves :8083"]
-  end
+  Hub["poc-employee-hub :8080"]
+  Kafka[Kafka :9092]
+  HR["poc-human-resources :8081"]
+  PM["poc-project-management :8082"]
+  Leaves["poc-employee-leaves :8083"]
 
   Client --> Hub
-  Hub -->|"GET /employees/{id}"| HR
-  Hub -->|"GET /employees/{id}/projects"| PM
-  Hub -->|"POST /leaves"| Leaves
+  Hub -->|"1 GET employee"| HR
+  Hub -->|"1 GET projects"| PM
+  Hub -->|"1 POST leaves"| Leaves
+  Hub -->|"2 publish response audit"| Kafka
 ```
 
-All three downstream services are in-memory mocks.
+HR, PM, and Leaves are in-memory mocks.
 
-### Leave create
+### Request flow
 
 ```mermaid
 sequenceDiagram
   participant Client
-  participant Hub as poc-employee-hub
-  participant HR as poc-human-resources
-  participant PM as poc-project-management
-  participant Leaves as poc-employee-leaves
+  participant Hub
+  participant Downstream as HR_PM_Leaves
+  participant Kafka
 
-  Client->>Hub: POST /employee-leaves
-  Hub->>HR: GET employee
-  Hub->>PM: GET projects
-  Note over Hub: Fail hub if either GET fails
-  Hub->>Leaves: POST /leaves with name + projects
-  alt Leaves OK
-    Leaves-->>Hub: 201
-    Hub-->>Client: 201
-  else Leaves fails
-    Leaves-->>Hub: error
-    Hub-->>Client: 502 / mapped error
-  end
+  Client->>Hub: GET or POST
+  Hub->>Downstream: RestClient calls
+  Downstream-->>Hub: response body
+  Hub->>Kafka: publish audit record with request + response
+  Kafka-->>Hub: acks=all
+  Hub-->>Client: 200/201 or mapped error
 ```
+
+If Kafka publish fails after downstream succeeded → **502** `audit_publish_failed` (downstream side effects may already exist).
 
 ## Ports
 
@@ -57,20 +51,28 @@ sequenceDiagram
 | Human Resources | 8081 |
 | Project Management | 8082 |
 | Employee Leaves | 8083 |
+| Kafka | 9092 |
 
 ## Prerequisites
 
 - Java 21, Maven 3.9+
+- Docker Compose (Kafka)
 
 ## Start
 
-From the repository root:
+**1. Kafka**
+
+```bash
+docker compose up -d
+```
+
+**2. Build and apps**
 
 ```bash
 mvn -DskipTests package
 ```
 
-Four terminals (or `./scripts/start-apps.sh`):
+Four terminals (or `./scripts/start-apps.sh` after Compose is up):
 
 ```bash
 mvn -pl poc-human-resources spring-boot:run
@@ -81,19 +83,10 @@ mvn -pl poc-employee-hub spring-boot:run
 
 ## Teardown
 
-Stop each Spring app with `Ctrl+C`, or if you used `scripts/start-apps.sh`:
-
 ```bash
-jobs
-kill %1 %2 %3 %4
-# or:
 pkill -f 'poc-human-resources|poc-project-management|poc-employee-leaves|poc-employee-hub'
-```
-
-Optional:
-
-```bash
-mvn clean
+docker compose down -v
+mvn clean   # optional
 ```
 
 ## Seed employees
@@ -105,15 +98,9 @@ mvn clean
 
 ## Curl examples
 
-**GET aggregated employee**
-
 ```bash
 curl -s "http://localhost:8080/employees/11111111-1111-1111-1111-111111111111" | jq
-```
 
-**POST leave**
-
-```bash
 curl -s -X POST "http://localhost:8080/employee-leaves" \
   -H "Content-Type: application/json" \
   -d '{
@@ -123,16 +110,31 @@ curl -s -X POST "http://localhost:8080/employee-leaves" \
   }' | jq
 ```
 
+## Watch audit messages
+
+```bash
+docker compose exec kafka /kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server kafka:9092 \
+  --topic hub.audit.responses \
+  --from-beginning
+```
+
 ## Error-handling behaviour
 
 | Failure | Hub response |
 |---|---|
 | HR/PM 404 | 404 |
-| HR/PM down / 5xx | 502 |
-| Leaves POST fails | 502 |
-| All downstream OK | 201 |
+| HR/PM or Leaves down / 5xx | 502 |
+| Kafka publish of response fails | 502 `audit_publish_failed` |
+| Success | 200 / 201 |
+
+```yaml
+hub:
+  audit:
+    topic: hub.audit.responses
+```
 
 ## Notes
 
-- Hub uses Spring **RestClient** for sync HTTP calls.
-- If any downstream call fails, the hub fails the request (GET aggregate or POST leave).
+- Topic `hub.audit.responses` stores hub **request** and **response** (`EMPLOYEE_RETRIEVED`, `LEAVE_CREATED`).
+- Flow: **downstream → publish audit (request + response) → return**.

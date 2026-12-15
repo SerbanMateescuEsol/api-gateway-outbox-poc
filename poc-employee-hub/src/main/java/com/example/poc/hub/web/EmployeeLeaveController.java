@@ -1,7 +1,7 @@
 package com.example.poc.hub.web;
 
 import com.example.poc.hub.client.DownstreamDtos.LeaveResponse;
-import com.example.poc.hub.service.EmployeeLeaveOrchestrationService;
+import com.example.poc.hub.service.AuditedGatewayService;
 import com.example.poc.hub.web.HubDtos.CreateEmployeeLeaveRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class EmployeeLeaveController {
 
-  private final EmployeeLeaveOrchestrationService leaveOrchestrationService;
+  private final AuditedGatewayService auditedGatewayService;
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public LeaveResponse create(@Valid @RequestBody CreateEmployeeLeaveRequest request) {
-    return leaveOrchestrationService.createLeave(request);
+    return auditedGatewayService.createLeave(request);
   }
 }

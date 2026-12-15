@@ -4,9 +4,19 @@ server:
 spring:
   application:
     name: poc-employee-hub
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
 
 hub:
   services:
     human-resources-base-url: http://localhost:8081
     project-management-base-url: http://localhost:8082
     employee-leaves-base-url: http://localhost:8083
+  audit:
+    topic: hub.audit.responses

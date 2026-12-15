@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+echo "Ensure Kafka is up: docker compose up -d"
+
 mvn -q -DskipTests package
 
 java -jar "$ROOT/poc-human-resources/target/poc-human-resources-0.1.0-SNAPSHOT.jar" &

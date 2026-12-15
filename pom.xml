@@ -16,7 +16,7 @@
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>PoC v2 API gateway</name>
-  <description>Employee hub aggregation gateway with mock downstream services</description>
+  <description>Employee hub aggregation gateway with Kafka inbound audit log</description>
 
   <modules>
     <module>poc-human-resources</module>
