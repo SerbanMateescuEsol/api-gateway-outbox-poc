@@ -12,26 +12,12 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(DownstreamException.class)
   public ResponseEntity<ErrorResponse> handleDownstream(DownstreamException ex) {
-    HttpStatus status;
-    if (ex.getStatus() != null && ex.getStatus().value() == 404) {
-      status = HttpStatus.NOT_FOUND;
-    } else if (ex.getStatus() != null && ex.getStatus().is4xxClientError()) {
-      status = HttpStatus.BAD_GATEWAY;
-    } else {
-      status = HttpStatus.BAD_GATEWAY;
-    }
+    HttpStatus status =
+        ex.getStatus() != null && ex.getStatus().value() == 404
+            ? HttpStatus.NOT_FOUND
+            : HttpStatus.BAD_GATEWAY;
     return ResponseEntity.status(status)
         .body(ErrorResponse.builder().error("downstream_error").message(ex.getMessage()).build());
-  }
-
-  @ExceptionHandler(ConfirmationTimeoutException.class)
-  public ResponseEntity<ErrorResponse> handleTimeout(ConfirmationTimeoutException ex) {
-    return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
-        .body(
-            ErrorResponse.builder()
-                .error("confirmation_timeout")
-                .message(ex.getMessage())
-                .build());
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)

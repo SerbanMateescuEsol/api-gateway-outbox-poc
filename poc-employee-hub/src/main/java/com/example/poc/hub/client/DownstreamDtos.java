@@ -50,7 +50,6 @@ public final class DownstreamDtos {
     List<ProjectDto> projects;
     LocalDate leaveStartDate;
     LocalDate leaveEndDate;
-    UUID correlationId;
   }
 
   @Value
@@ -64,7 +63,6 @@ public final class DownstreamDtos {
     List<ProjectDto> projects;
     LocalDate leaveStartDate;
     LocalDate leaveEndDate;
-    UUID correlationId;
     Instant createdAt;
   }
 }

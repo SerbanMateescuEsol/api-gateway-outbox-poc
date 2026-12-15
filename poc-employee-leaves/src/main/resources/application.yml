@@ -4,17 +4,3 @@ server:
 spring:
   application:
     name: poc-employee-leaves
-  datasource:
-    url: jdbc:postgresql://localhost:5433/leaves
-    username: leaves
-    password: leaves
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
-    properties:
-      hibernate:
-        jdbc:
-          time_zone: UTC
-  flyway:
-    enabled: true

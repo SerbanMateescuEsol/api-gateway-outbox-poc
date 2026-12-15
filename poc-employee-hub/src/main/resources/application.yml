@@ -4,19 +4,9 @@ server:
 spring:
   application:
     name: poc-employee-hub
-  kafka:
-    bootstrap-servers: localhost:9092
-    consumer:
-      group-id: poc-employee-hub
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 hub:
   services:
     human-resources-base-url: http://localhost:8081
     project-management-base-url: http://localhost:8082
     employee-leaves-base-url: http://localhost:8083
-  leave-confirmation:
-    timeout: 5s
-    topic: leave.public.outbox

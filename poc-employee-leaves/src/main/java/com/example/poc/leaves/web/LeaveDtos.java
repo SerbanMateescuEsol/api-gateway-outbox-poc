@@ -33,7 +33,6 @@ public final class LeaveDtos {
     @NotEmpty List<ProjectDto> projects;
     @NotNull LocalDate leaveStartDate;
     @NotNull LocalDate leaveEndDate;
-    @NotNull UUID correlationId;
   }
 
   @Value
@@ -47,7 +46,6 @@ public final class LeaveDtos {
     List<ProjectDto> projects;
     LocalDate leaveStartDate;
     LocalDate leaveEndDate;
-    UUID correlationId;
     Instant createdAt;
   }
 }

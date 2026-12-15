@@ -15,8 +15,8 @@
   <artifactId>poc-employee-hub-parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>PoC v2 API gateway + outbox</name>
-  <description>Employee hub aggregation gateway with outbox confirmation</description>
+  <name>PoC v2 API gateway</name>
+  <description>Employee hub aggregation gateway with mock downstream services</description>
 
   <modules>
     <module>poc-human-resources</module>
